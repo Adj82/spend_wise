@@ -6,6 +6,33 @@ class Expense {
   final String title;
   final double amount;
   final ExpenseCategory category;
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'title': title,
+      'amount': amount,
+      'category': category.name,
+    };
+  }
+
+  factory Expense.fromJson(Map<String, dynamic> json) {
+    final String categoryName = (json['category'] ?? 'food').toString();
+    final ExpenseCategory category = ExpenseCategory.values.firstWhere(
+      (ExpenseCategory item) => item.name == categoryName,
+      orElse: () => ExpenseCategory.food,
+    );
+
+    final dynamic amountValue = json['amount'];
+    final double amount = amountValue is num
+        ? amountValue.toDouble()
+        : double.tryParse(amountValue.toString()) ?? 0;
+
+    return Expense(
+      title: (json['title'] ?? '').toString(),
+      amount: amount,
+      category: category,
+    );
+  }
 }
 
 extension ExpenseCategoryLabel on ExpenseCategory {

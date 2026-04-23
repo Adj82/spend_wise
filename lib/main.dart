@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
+
 import 'package:spend_wise/models/expense.dart';
 import 'package:spend_wise/models/todo.dart';
 import 'package:spend_wise/screens/dashboard_screen.dart';
 import 'package:spend_wise/screens/expense_screen.dart';
 import 'package:spend_wise/screens/todo_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   runApp(const SpendWiseApp());
@@ -36,27 +39,82 @@ class SpendWiseHome extends StatefulWidget {
 }
 
 class _SpendWiseHomeState extends State<SpendWiseHome> {
+  static const String _expensesKey = 'spendwise_expenses';
+  static const String _todosKey = 'spendwise_todos';
+
   int _selectedTab = 0;
 
   final List<Expense> _expenses = <Expense>[];
   final List<Todo> _todos = <Todo>[];
 
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedData();
+  }
+
+  Future<void> _loadSavedData() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+
+    final List<String> savedExpenses =
+        prefs.getStringList(_expensesKey) ?? <String>[];
+    final List<String> savedTodos =
+        prefs.getStringList(_todosKey) ?? <String>[];
+
+    final List<Expense> parsedExpenses = savedExpenses
+        .map((String item) => Expense.fromJson(jsonDecode(item)))
+        .toList();
+
+    final List<Todo> parsedTodos = savedTodos
+        .map((String item) => Todo.fromJson(jsonDecode(item)))
+        .toList();
+
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _expenses
+        ..clear()
+        ..addAll(parsedExpenses);
+      _todos
+        ..clear()
+        ..addAll(parsedTodos);
+    });
+  }
+
+  Future<void> _saveData() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final List<String> expenseJson = _expenses
+        .map((Expense item) => jsonEncode(item.toJson()))
+        .toList();
+    final List<String> todoJson = _todos
+        .map((Todo item) => jsonEncode(item.toJson()))
+        .toList();
+
+    await prefs.setStringList(_expensesKey, expenseJson);
+    await prefs.setStringList(_todosKey, todoJson);
+  }
+
   void _addExpense(Expense expense) {
     setState(() {
       _expenses.insert(0, expense);
     });
+    _saveData();
   }
 
   void _addTodo(String title) {
     setState(() {
       _todos.insert(0, Todo(title: title));
     });
+    _saveData();
   }
 
   void _toggleTodo(int index) {
     setState(() {
       _todos[index].isDone = !_todos[index].isDone;
     });
+    _saveData();
   }
 
   void _openDashboard() {
