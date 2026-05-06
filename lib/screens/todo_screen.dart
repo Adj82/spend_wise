@@ -8,11 +8,13 @@ class TodoScreen extends StatefulWidget {
     required this.todos,
     required this.onAddTodo,
     required this.onToggleTodo,
+    required this.onDeleteTodo,
   });
 
   final List<Todo> todos;
   final ValueChanged<String> onAddTodo;
   final ValueChanged<int> onToggleTodo;
+  final ValueChanged<int> onDeleteTodo;
 
   @override
   State<TodoScreen> createState() => _TodoScreenState();
@@ -76,9 +78,20 @@ class _TodoScreenState extends State<TodoScreen> {
                   itemCount: widget.todos.length,
                   itemBuilder: (BuildContext context, int index) {
                     final Todo todo = widget.todos[index];
-                    return TodoTile(
-                      todo: todo,
-                      onChanged: (_) => widget.onToggleTodo(index),
+                    return Dismissible(
+                      key: ValueKey<Todo>(todo),
+                      direction: DismissDirection.endToStart,
+                      onDismissed: (_) => widget.onDeleteTodo(index),
+                      background: Container(
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 20),
+                        color: Colors.red,
+                        child: const Icon(Icons.delete, color: Colors.white),
+                      ),
+                      child: TodoTile(
+                        todo: todo,
+                        onChanged: (_) => widget.onToggleTodo(index),
+                      ),
                     );
                   },
                 ),

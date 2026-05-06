@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
-
 import 'package:spend_wise/models/expense.dart';
 import 'package:spend_wise/models/todo.dart';
 import 'package:spend_wise/screens/dashboard_screen.dart';
@@ -61,13 +60,19 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
     final List<String> savedTodos =
         prefs.getStringList(_todosKey) ?? <String>[];
 
-    final List<Expense> parsedExpenses = savedExpenses
-        .map((String item) => Expense.fromJson(jsonDecode(item)))
-        .toList();
+    final List<Expense> parsedExpenses = savedExpenses.map((String item) {
+      final dynamic decoded = jsonDecode(item);
+      return Expense.fromJson(
+        decoded is Map<String, dynamic> ? decoded : <String, dynamic>{},
+      );
+    }).toList();
 
-    final List<Todo> parsedTodos = savedTodos
-        .map((String item) => Todo.fromJson(jsonDecode(item)))
-        .toList();
+    final List<Todo> parsedTodos = savedTodos.map((String item) {
+      final dynamic decoded = jsonDecode(item);
+      return Todo.fromJson(
+        decoded is Map<String, dynamic> ? decoded : <String, dynamic>{},
+      );
+    }).toList();
 
     if (!mounted) {
       return;
@@ -76,11 +81,31 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
     setState(() {
       _expenses
         ..clear()
-        ..addAll(parsedExpenses);
+        ..addAll(parsedExpenses)
+        ..sort((Expense a, Expense b) => b.date.compareTo(a.date));
       _todos
         ..clear()
-        ..addAll(parsedTodos);
+        ..addAll(parsedTodos)
+        ..sort((Todo a, Todo b) {
+          if (a.isDone != b.isDone) {
+            return a.isDone ? 1 : -1;
+          }
+          return b.createdAt.compareTo(a.createdAt);
+        });
     });
+  }
+
+  void _sortAndSave() {
+    setState(() {
+      _expenses.sort((Expense a, Expense b) => b.date.compareTo(a.date));
+      _todos.sort((Todo a, Todo b) {
+        if (a.isDone != b.isDone) {
+          return a.isDone ? 1 : -1;
+        }
+        return b.createdAt.compareTo(a.createdAt);
+      });
+    });
+    _saveData();
   }
 
   Future<void> _saveData() async {
@@ -97,24 +122,32 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
   }
 
   void _addExpense(Expense expense) {
+    _expenses.add(expense);
+    _sortAndSave();
+  }
+
+  void _addTodo(String title) {
+    _todos.add(Todo(title: title, createdAt: DateTime.now()));
+    _sortAndSave();
+  }
+
+  void _deleteExpense(int index) {
     setState(() {
-      _expenses.insert(0, expense);
+      _expenses.removeAt(index);
     });
     _saveData();
   }
 
-  void _addTodo(String title) {
+  void _deleteTodo(int index) {
     setState(() {
-      _todos.insert(0, Todo(title: title));
+      _todos.removeAt(index);
     });
     _saveData();
   }
 
   void _toggleTodo(int index) {
-    setState(() {
-      _todos[index].isDone = !_todos[index].isDone;
-    });
-    _saveData();
+    _todos[index].isDone = !_todos[index].isDone;
+    _sortAndSave();
   }
 
   void _openDashboard() {
@@ -129,41 +162,49 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
   Widget build(BuildContext context) {
     final List<String> titles = <String>['Expenses', 'Todo List'];
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(titles[_selectedTab]),
-        actions: [
-          IconButton(
-            onPressed: _openDashboard,
-            icon: const Icon(Icons.dashboard_outlined),
-            tooltip: 'Open dashboard',
-          ),
-        ],
-      ),
-      body: _selectedTab == 0
-          ? ExpenseScreen(expenses: _expenses, onAddExpense: _addExpense)
-          : TodoScreen(
-              todos: _todos,
-              onAddTodo: _addTodo,
-              onToggleTodo: _toggleTodo,
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(titles[_selectedTab]),
+          actions: [
+            IconButton(
+              onPressed: _openDashboard,
+              icon: const Icon(Icons.dashboard_outlined),
+              tooltip: 'Open dashboard',
             ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedTab,
-        onTap: (int index) {
-          setState(() {
-            _selectedTab = index;
-          });
-        },
-        items: const <BottomNavigationBarItem>[
-          BottomNavigationBarItem(
-            icon: Icon(Icons.account_balance_wallet_outlined),
-            label: 'Expenses',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.checklist_outlined),
-            label: 'Todo',
-          ),
-        ],
+          ],
+        ),
+        body: _selectedTab == 0
+            ? ExpenseScreen(
+                expenses: _expenses,
+                onAddExpense: _addExpense,
+                onDeleteExpense: _deleteExpense,
+              )
+            : TodoScreen(
+                todos: _todos,
+                onAddTodo: _addTodo,
+                onToggleTodo: _toggleTodo,
+                onDeleteTodo: _deleteTodo,
+              ),
+        bottomNavigationBar: BottomNavigationBar(
+          currentIndex: _selectedTab,
+          onTap: (int index) {
+            setState(() {
+              _selectedTab = index;
+            });
+          },
+          items: const <BottomNavigationBarItem>[
+            BottomNavigationBarItem(
+              icon: Icon(Icons.account_balance_wallet_outlined),
+              label: 'Expenses',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.checklist_outlined),
+              label: 'Todo',
+            ),
+          ],
+        ),
       ),
     );
   }

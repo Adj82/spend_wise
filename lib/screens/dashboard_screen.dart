@@ -15,11 +15,30 @@ class DashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final DateTime now = DateTime.now();
     final double totalSpent = expenses.fold<double>(
       0,
       (double sum, Expense item) => sum + item.amount,
     );
+
+    final double todaySpent = expenses
+        .where(
+          (Expense item) =>
+              item.date.year == now.year &&
+              item.date.month == now.month &&
+              item.date.day == now.day,
+        )
+        .fold<double>(0, (double sum, Expense item) => sum + item.amount);
+
     final int doneCount = todos.where((Todo item) => item.isDone).length;
+    final int todayTasks = todos
+        .where(
+          (Todo item) =>
+              item.createdAt.year == now.year &&
+              item.createdAt.month == now.month &&
+              item.createdAt.day == now.day,
+        )
+        .length;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Dashboard')),
@@ -33,16 +52,22 @@ class DashboardScreen extends StatelessWidget {
             color: Colors.teal,
           ),
           DashboardMetricCard(
-            label: 'Expenses added',
-            value: '${expenses.length}',
-            icon: Icons.receipt_long_outlined,
-            color: Colors.orange,
+            label: "Today's spending",
+            value: '\$${todaySpent.toStringAsFixed(2)}',
+            icon: Icons.today_outlined,
+            color: Colors.blue,
           ),
           DashboardMetricCard(
             label: 'Tasks done',
             value: '$doneCount / ${todos.length}',
             icon: Icons.check_circle_outline,
             color: Colors.green,
+          ),
+          DashboardMetricCard(
+            label: "Tasks added today",
+            value: '$todayTasks',
+            icon: Icons.playlist_add_check_outlined,
+            color: Colors.orange,
           ),
         ],
       ),

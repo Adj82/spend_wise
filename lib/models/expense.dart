@@ -1,17 +1,24 @@
 enum ExpenseCategory { food, transport, fun }
 
 class Expense {
-  Expense({required this.title, required this.amount, required this.category});
+  Expense({
+    required this.title,
+    required this.amount,
+    required this.category,
+    required this.date,
+  });
 
   final String title;
   final double amount;
   final ExpenseCategory category;
+  final DateTime date;
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'title': title,
       'amount': amount,
       'category': category.name,
+      'date': date.toIso8601String(),
     };
   }
 
@@ -27,10 +34,15 @@ class Expense {
         ? amountValue.toDouble()
         : double.tryParse(amountValue.toString()) ?? 0;
 
+    final String? dateString = json['date'] as String?;
+    final DateTime date =
+        dateString != null ? DateTime.parse(dateString) : DateTime.now();
+
     return Expense(
       title: (json['title'] ?? '').toString(),
       amount: amount,
       category: category,
+      date: date,
     );
   }
 }

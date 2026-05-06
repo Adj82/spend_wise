@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:spend_wise/models/expense.dart';
 import 'package:spend_wise/widgets/expense_card.dart';
+import 'package:intl/intl.dart';
 
 class ExpenseScreen extends StatefulWidget {
   const ExpenseScreen({
     super.key,
     required this.expenses,
     required this.onAddExpense,
+    required this.onDeleteExpense,
   });
 
   final List<Expense> expenses;
   final ValueChanged<Expense> onAddExpense;
+  final ValueChanged<int> onDeleteExpense;
 
   @override
   State<ExpenseScreen> createState() => _ExpenseScreenState();
@@ -20,12 +23,44 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _amountController = TextEditingController();
   ExpenseCategory _selectedCategory = ExpenseCategory.food;
+  DateTime _selectedDate = DateTime.now();
+  DateTime? _filterDate;
 
   @override
   void dispose() {
     _titleController.dispose();
     _amountController.dispose();
     super.dispose();
+  }
+
+  Future<void> _presentDatePicker() async {
+    final DateTime now = DateTime.now();
+    final DateTime firstDate = DateTime(now.year - 1, now.month, now.day);
+    final DateTime? pickedDate = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: firstDate,
+      lastDate: now,
+    );
+
+    if (pickedDate != null) {
+      setState(() {
+        _selectedDate = pickedDate;
+      });
+    }
+  }
+
+  Future<void> _selectFilterDate() async {
+    final DateTime now = DateTime.now();
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _filterDate ?? now,
+      firstDate: DateTime(now.year - 5),
+      lastDate: now,
+    );
+    setState(() {
+      _filterDate = picked;
+    });
   }
 
   void _submitExpense() {
@@ -42,25 +77,40 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     }
 
     widget.onAddExpense(
-      Expense(title: title, amount: amount, category: _selectedCategory),
+      Expense(
+        title: title,
+        amount: amount,
+        category: _selectedCategory,
+        date: _selectedDate,
+      ),
     );
 
     _titleController.clear();
     _amountController.clear();
     setState(() {
       _selectedCategory = ExpenseCategory.food;
+      _selectedDate = DateTime.now();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final double total = widget.expenses.fold<double>(
+    final List<Expense> displayedExpenses = _filterDate == null
+        ? widget.expenses
+        : widget.expenses.where((Expense e) {
+            return e.date.year == _filterDate!.year &&
+                e.date.month == _filterDate!.month &&
+                e.date.day == _filterDate!.day;
+          }).toList();
+
+    final double total = displayedExpenses.fold<double>(
       0,
       (double sum, Expense item) => sum + item.amount,
     );
 
     return Column(
       children: [
+        // ... (existing Card for adding expense)
         Card(
           margin: const EdgeInsets.all(12),
           child: Padding(
@@ -92,7 +142,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: DropdownButtonFormField<ExpenseCategory>(
-                        initialValue: _selectedCategory,
+                        value: _selectedCategory,
                         decoration: const InputDecoration(
                           labelText: 'Category',
                           border: OutlineInputBorder(),
@@ -119,6 +169,20 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Text(
+                      'Selected Date: ${DateFormat.yMd().format(_selectedDate)}',
+                    ),
+                    const Spacer(),
+                    TextButton.icon(
+                      onPressed: _presentDatePicker,
+                      icon: const Icon(Icons.calendar_month),
+                      label: const Text('Choose Date'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
@@ -133,31 +197,71 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Total spent',
-                style: Theme.of(context).textTheme.titleMedium,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _filterDate == null ? 'Total spent' : 'Spent on this day',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  Text(
+                    '\$${total.toStringAsFixed(2)}',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ],
               ),
-              Text(
-                '\$${total.toStringAsFixed(2)}',
-                style: Theme.of(context).textTheme.titleLarge,
+              const Spacer(),
+              if (_filterDate != null)
+                TextButton(
+                  onPressed: () => setState(() => _filterDate = null),
+                  child: const Text('Clear Filter'),
+                ),
+              IconButton(
+                onPressed: _selectFilterDate,
+                icon: Icon(
+                  _filterDate == null
+                      ? Icons.filter_alt_outlined
+                      : Icons.filter_alt,
+                  color: _filterDate == null ? null : Colors.teal,
+                ),
+                tooltip: 'Filter by date',
               ),
             ],
           ),
         ),
         const SizedBox(height: 8),
         Expanded(
-          child: widget.expenses.isEmpty
-              ? const Center(
-                  child: Text('No expenses yet. Add your first one above.'),
+          child: displayedExpenses.isEmpty
+              ? Center(
+                  child: Text(
+                    _filterDate == null
+                        ? 'No expenses yet. Add your first one above.'
+                        : 'No expenses found for this date.',
+                  ),
                 )
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                  itemCount: widget.expenses.length,
+                  itemCount: displayedExpenses.length,
                   itemBuilder: (BuildContext context, int index) {
-                    final Expense expense = widget.expenses[index];
-                    return ExpenseCard(expense: expense);
+                    final Expense expense = displayedExpenses[index];
+                    return Dismissible(
+                      key: ValueKey<Expense>(expense),
+                      direction: DismissDirection.endToStart,
+                      onDismissed: (_) {
+                        // We need the original index in the widget.expenses list
+                        final int originalIndex =
+                            widget.expenses.indexOf(expense);
+                        widget.onDeleteExpense(originalIndex);
+                      },
+                      background: Container(
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 20),
+                        color: Colors.red,
+                        child: const Icon(Icons.delete, color: Colors.white),
+                      ),
+                      child: ExpenseCard(expense: expense),
+                    );
                   },
                 ),
         ),
