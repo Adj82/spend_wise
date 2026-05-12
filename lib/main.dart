@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'dart:convert';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:spend_wise/models/expense.dart';
 import 'package:spend_wise/models/todo.dart';
-import 'package:spend_wise/screens/dashboard_screen.dart';
 import 'package:spend_wise/screens/expense_screen.dart';
 import 'package:spend_wise/screens/todo_screen.dart';
+import 'package:spend_wise/screens/dashboard_screen.dart';
+import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -20,10 +21,21 @@ class SpendWiseApp extends StatelessWidget {
       title: 'SpendWise',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF6366F1), // Modern Indigo
+        ),
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF5F7FA),
-        appBarTheme: const AppBarTheme(centerTitle: false),
+        textTheme: GoogleFonts.poppinsTextTheme(),
+        scaffoldBackgroundColor: const Color(0xFFF8FAFC),
+        appBarTheme: AppBarTheme(
+          centerTitle: false,
+          backgroundColor: const Color(0xFFF8FAFC),
+          titleTextStyle: GoogleFonts.poppins(
+            color: Colors.black87,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
       home: const SpendWiseHome(),
     );
@@ -37,14 +49,16 @@ class SpendWiseHome extends StatefulWidget {
   State<SpendWiseHome> createState() => _SpendWiseHomeState();
 }
 
+
 class _SpendWiseHomeState extends State<SpendWiseHome> {
   static const String _expensesKey = 'spendwise_expenses';
   static const String _todosKey = 'spendwise_todos';
-
   int _selectedTab = 0;
 
   final List<Expense> _expenses = <Expense>[];
   final List<Todo> _todos = <Todo>[];
+
+// ── ACTION METHODS ───────────
 
   @override
   void initState() {
@@ -74,9 +88,7 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
       );
     }).toList();
 
-    if (!mounted) {
-      return;
-    }
+    if (!mounted) return;
 
     setState(() {
       _expenses
@@ -87,32 +99,19 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
         ..clear()
         ..addAll(parsedTodos)
         ..sort((Todo a, Todo b) {
-          if (a.isDone != b.isDone) {
-            return a.isDone ? 1 : -1;
-          }
+          if (a.isDone != b.isDone) return a.isDone ? 1 : -1;
           return b.createdAt.compareTo(a.createdAt);
         });
     });
   }
 
-  void _sortAndSave() {
-    setState(() {
-      _expenses.sort((Expense a, Expense b) => b.date.compareTo(a.date));
-      _todos.sort((Todo a, Todo b) {
-        if (a.isDone != b.isDone) {
-          return a.isDone ? 1 : -1;
-        }
-        return b.createdAt.compareTo(a.createdAt);
-      });
-    });
-    _saveData();
-  }
-
   Future<void> _saveData() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
+
     final List<String> expenseJson = _expenses
         .map((Expense item) => jsonEncode(item.toJson()))
         .toList();
+
     final List<String> todoJson = _todos
         .map((Todo item) => jsonEncode(item.toJson()))
         .toList();
@@ -121,19 +120,36 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
     await prefs.setStringList(_todosKey, todoJson);
   }
 
-  void _addExpense(Expense expense) {
-    _expenses.add(expense);
-    _sortAndSave();
+
+  void _openDashboard() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DashboardScreen(
+          expenses: _expenses,
+          todos: _todos,
+        ),
+      ),
+    );
   }
 
-  void _addTodo(String title) {
-    _todos.add(Todo(title: title, createdAt: DateTime.now()));
-    _sortAndSave();
+  void _addExpense(Expense expense) {
+    setState(() {
+      _expenses.add(expense);
+      _expenses.sort((Expense a, Expense b) => b.date.compareTo(a.date));
+    });
+    _saveData();
   }
 
   void _deleteExpense(int index) {
     setState(() {
       _expenses.removeAt(index);
+    });
+    _saveData();
+  }
+
+  void _addTodo(String title) {
+    setState(() {
+      _todos.add(Todo(title: title, createdAt: DateTime.now()));
     });
     _saveData();
   }
@@ -146,17 +162,17 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
   }
 
   void _toggleTodo(int index) {
-    _todos[index].isDone = !_todos[index].isDone;
-    _sortAndSave();
+    setState(() {
+      _todos[index].isDone = !_todos[index].isDone;
+      _todos.sort((Todo a, Todo b) {
+        if (a.isDone != b.isDone) return a.isDone ? 1 : -1;
+        return b.createdAt.compareTo(a.createdAt);
+      });
+    });
+    _saveData();
   }
 
-  void _openDashboard() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => DashboardScreen(expenses: _expenses, todos: _todos),
-      ),
-    );
-  }
+// ── BUILD ────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
@@ -176,17 +192,23 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
           ],
         ),
         body: _selectedTab == 0
+
+
             ? ExpenseScreen(
-                expenses: _expenses,
-                onAddExpense: _addExpense,
-                onDeleteExpense: _deleteExpense,
-              )
+          expenses: _expenses,
+          onAddExpense: _addExpense,
+          onDeleteExpense: _deleteExpense,
+        )
+
+
             : TodoScreen(
-                todos: _todos,
-                onAddTodo: _addTodo,
-                onToggleTodo: _toggleTodo,
-                onDeleteTodo: _deleteTodo,
-              ),
+          todos: _todos,
+          onAddTodo: _addTodo,
+          onToggleTodo: _toggleTodo,
+          onDeleteTodo: _deleteTodo,
+        ),
+
+
         bottomNavigationBar: BottomNavigationBar(
           currentIndex: _selectedTab,
           onTap: (int index) {
@@ -194,6 +216,8 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
               _selectedTab = index;
             });
           },
+
+
           items: const <BottomNavigationBarItem>[
             BottomNavigationBarItem(
               icon: Icon(Icons.account_balance_wallet_outlined),

@@ -1,5 +1,9 @@
 class Todo {
-  Todo({required this.title, this.isDone = false, required this.createdAt});
+  Todo({
+    required this.title,
+    this.isDone = false,
+    required this.createdAt,
+  });
 
   final String title;
   bool isDone;
@@ -18,8 +22,10 @@ class Todo {
     return Todo(
       title: (json['title'] ?? '').toString(),
       isDone: json['isDone'] == true,
-      createdAt:
-          createdString != null ? DateTime.parse(createdString) : DateTime.now(),
+      createdAt: createdString != null
+          ? DateTime.parse(createdString)
+          : DateTime.now(),
     );
   }
+
 }

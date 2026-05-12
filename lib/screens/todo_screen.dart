@@ -37,7 +37,6 @@ class _TodoScreenState extends State<TodoScreen> {
       ).showSnackBar(const SnackBar(content: Text('Task cannot be empty.')));
       return;
     }
-
     widget.onAddTodo(taskTitle);
     _taskController.clear();
   }
@@ -46,6 +45,7 @@ class _TodoScreenState extends State<TodoScreen> {
   Widget build(BuildContext context) {
     return Column(
       children: [
+        // ── ADD TASK FORM ─────────────────────────────────────────
         Card(
           margin: const EdgeInsets.all(12),
           child: Padding(
@@ -63,38 +63,43 @@ class _TodoScreenState extends State<TodoScreen> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                FilledButton(onPressed: _submitTodo, child: const Text('Add')),
+                FilledButton(
+                  onPressed: _submitTodo,
+                  child: const Text('Add'),
+                ),
               ],
             ),
           ),
         ),
+
+        // ── TODO LIST ─────────────────────────────────────────────
         Expanded(
           child: widget.todos.isEmpty
               ? const Center(
-                  child: Text('No tasks yet. Add one to get started.'),
-                )
+            child: Text('No tasks yet. Add one to get started.'),
+          )
               : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                  itemCount: widget.todos.length,
-                  itemBuilder: (BuildContext context, int index) {
-                    final Todo todo = widget.todos[index];
-                    return Dismissible(
-                      key: ValueKey<Todo>(todo),
-                      direction: DismissDirection.endToStart,
-                      onDismissed: (_) => widget.onDeleteTodo(index),
-                      background: Container(
-                        alignment: Alignment.centerRight,
-                        padding: const EdgeInsets.only(right: 20),
-                        color: Colors.red,
-                        child: const Icon(Icons.delete, color: Colors.white),
-                      ),
-                      child: TodoTile(
-                        todo: todo,
-                        onChanged: (_) => widget.onToggleTodo(index),
-                      ),
-                    );
-                  },
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            itemCount: widget.todos.length,
+            itemBuilder: (BuildContext context, int index) {
+              final Todo todo = widget.todos[index];
+              return Dismissible(
+                key: ValueKey<Todo>(todo),
+                direction: DismissDirection.endToStart,
+                onDismissed: (_) => widget.onDeleteTodo(index),
+                background: Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.only(right: 20),
+                  color: Colors.red,
+                  child: const Icon(Icons.delete, color: Colors.white),
                 ),
+                child: TodoTile(
+                  todo: todo,
+                  onChanged: (_) => widget.onToggleTodo(index),
+                ),
+              );
+            },
+          ),
         ),
       ],
     );

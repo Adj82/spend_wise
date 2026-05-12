@@ -25,7 +25,7 @@ class Expense {
   factory Expense.fromJson(Map<String, dynamic> json) {
     final String categoryName = (json['category'] ?? 'food').toString();
     final ExpenseCategory category = ExpenseCategory.values.firstWhere(
-      (ExpenseCategory item) => item.name == categoryName,
+          (ExpenseCategory item) => item.name == categoryName,
       orElse: () => ExpenseCategory.food,
     );
 
@@ -36,7 +36,7 @@ class Expense {
 
     final String? dateString = json['date'] as String?;
     final DateTime date =
-        dateString != null ? DateTime.parse(dateString) : DateTime.now();
+    dateString != null ? DateTime.parse(dateString) : DateTime.now();
 
     return Expense(
       title: (json['title'] ?? '').toString(),

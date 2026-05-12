@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 
 class ExpenseCard extends StatelessWidget {
   const ExpenseCard({super.key, required this.expense});
-
   final Expense expense;
 
   @override
@@ -13,14 +12,20 @@ class ExpenseCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: ListTile(
         leading: CircleAvatar(
-          child: Text(expense.category.label.substring(0, 1)),
+          child: Text(expense.category.label.substring(0, 3)),
         ),
-        title: Text(expense.title),
+        title: Text(
+          expense.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         subtitle: Text(
           '${expense.category.label} • ${DateFormat.yMMMd().format(expense.date)}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
         trailing: Text(
-          '\$${expense.amount.toStringAsFixed(2)}',
+          '₹${expense.amount.toStringAsFixed(2)}',
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
