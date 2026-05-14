@@ -191,21 +191,32 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
             ),
           ],
         ),
-        body: _selectedTab == 0
-
-
-            ? ExpenseScreen(
-          expenses: _expenses,
-          onAddExpense: _addExpense,
-          onDeleteExpense: _deleteExpense,
-        )
-
-
-            : TodoScreen(
-          todos: _todos,
-          onAddTodo: _addTodo,
-          onToggleTodo: _toggleTodo,
-          onDeleteTodo: _deleteTodo,
+        body: Stack(
+          children: [
+            Center(
+              child: Opacity(
+                opacity: 0.05,
+                child: Image.asset(
+                  'assets/logo.png',
+                  width: 300,
+                  height: 300,
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+            _selectedTab == 0
+                ? ExpenseScreen(
+                    expenses: _expenses,
+                    onAddExpense: _addExpense,
+                    onDeleteExpense: _deleteExpense,
+                  )
+                : TodoScreen(
+                    todos: _todos,
+                    onAddTodo: _addTodo,
+                    onToggleTodo: _toggleTodo,
+                    onDeleteTodo: _deleteTodo,
+                  ),
+          ],
         ),
 
 

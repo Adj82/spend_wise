@@ -44,37 +44,46 @@ item.createdAt.day == now.day,
 .length;
 
 
-return Scaffold(
-  appBar: AppBar(title: const Text('Dashboard')),
-  body: ListView(
-    padding: const EdgeInsets.all(12),
-    children: [
-      DashboardMetricCard(
-        label: 'Total spent',
-        value: '\$${totalSpent.toStringAsFixed(2)}',
-        icon: Icons.account_balance_wallet_outlined,
-        color: Colors.teal,
+    return Scaffold(
+      appBar: AppBar(title: const Text('Dashboard')),
+      body: Stack(
+        children: [
+          Center(
+              child: Image.asset(
+                'assets/logo.png',
+              ),
+          ),
+          ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              DashboardMetricCard(
+                label: 'Total spent',
+                value: '₹${totalSpent.toStringAsFixed(2)}',
+                icon: Icons.account_balance_wallet_outlined,
+                color: Colors.teal,
+              ),
+              DashboardMetricCard(
+                label: "Today's spending",
+                value: '₹${todaySpent.toStringAsFixed(2)}',
+                icon: Icons.today_outlined,
+                color: Colors.blue,
+              ),
+              DashboardMetricCard(
+                label: 'Tasks done',
+                value: '$doneCount / ${todos.length}',
+                icon: Icons.check_circle_outline,
+                color: Colors.green,
+              ),
+              DashboardMetricCard(
+                label: 'Tasks added today',
+                value: '$todayTasks',
+                icon: Icons.playlist_add_check_outlined,
+                color: Colors.orange,
+              ),
+            ],
+          ),
+        ],
       ),
-      DashboardMetricCard(
-        label: "Today's spending",
-        value: '\$${todaySpent.toStringAsFixed(2)}',
-        icon: Icons.today_outlined,
-        color: Colors.blue,
-      ),
-      DashboardMetricCard(
-        label: 'Tasks done',
-        value: '$doneCount / ${todos.length}',
-        icon: Icons.check_circle_outline,
-        color: Colors.green,
-      ),
-      DashboardMetricCard(
-        label: 'Tasks added today',
-        value: '$todayTasks',
-        icon: Icons.playlist_add_check_outlined,
-        color: Colors.orange,
-      ),
-    ],
-  ),
-);
+    );
 }
 }

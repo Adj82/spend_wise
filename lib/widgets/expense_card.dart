@@ -12,7 +12,7 @@ class ExpenseCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: ListTile(
         leading: CircleAvatar(
-          child: Text(expense.category.label.substring(0, 3)),
+          child: Text(expense.category.label.substring(0, 2)),
         ),
         title: Text(
           expense.title,
@@ -25,7 +25,7 @@ class ExpenseCard extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         trailing: Text(
-          '₹${expense.amount.toStringAsFixed(2)}',
+          '₹${expense.amount.toStringAsFixed(3)}',
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),

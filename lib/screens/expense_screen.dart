@@ -107,170 +107,179 @@ Widget build(BuildContext context) {
         (double sum, Expense item) => sum + item.amount,
   );
 
-  return Column(
+  return Stack(
     children: [
-      // ── ADD EXPENSE FORM ──────────────────────────────────────
-      Card(
-        margin: const EdgeInsets.all(12),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            children: [
-              TextField(
-                controller: _titleController,
-                decoration: const InputDecoration(
-                  labelText: 'Expense title',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
+      Center(
+          child: Image.asset(
+            'assets/logo.png',
+          ),
+      ),
+      Column(
+        children: [
+          // ── ADD EXPENSE FORM ──────────────────────────────────────
+          Card(
+            margin: const EdgeInsets.all(12),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _amountController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Amount',
-                        border: OutlineInputBorder(),
-                      ),
+                  TextField(
+                    controller: _titleController,
+                    decoration: const InputDecoration(
+                      labelText: 'Expense title',
+                      border: OutlineInputBorder(),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: DropdownButtonFormField<ExpenseCategory>(
-                      value: _selectedCategory,
-                      decoration: const InputDecoration(
-                        labelText: 'Category',
-                        border: OutlineInputBorder(),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _amountController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'Amount',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
                       ),
-                      items: ExpenseCategory.values
-                          .map(
-                            (ExpenseCategory category) =>
-                            DropdownMenuItem<ExpenseCategory>(
-                              value: category,
-                              child: Text(category.label),
-                            ),
-                      )
-                          .toList(),
-                      onChanged: (ExpenseCategory? value) {
-                        if (value == null) return;
-                        setState(() {
-                          _selectedCategory = value;
-                        });
-                      },
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: DropdownButtonFormField<ExpenseCategory>(
+                          value: _selectedCategory,
+                          decoration: const InputDecoration(
+                            labelText: 'Category',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: ExpenseCategory.values
+                              .map(
+                                (ExpenseCategory category) =>
+                                DropdownMenuItem<ExpenseCategory>(
+                                  value: category,
+                                  child: Text(category.label),
+                                ),
+                          )
+                              .toList(),
+                          onChanged: (ExpenseCategory? value) {
+                            if (value == null) return;
+                            setState(() {
+                              _selectedCategory = value;
+                            });
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Selected Date: ${DateFormat.yMd().format(_selectedDate)}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton.icon(
+                        onPressed: _presentDatePicker,
+                        icon: const Icon(Icons.calendar_month),
+                        label: const Text('Choose Date'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: _submitExpense,
+                      child: const Text('Add expense'),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              Row(
+            ),
+          ),
+
+          // ── TOTAL + FILTER ROW ───────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Selected Date: ${DateFormat.yMd().format(_selectedDate)}',
-                      overflow: TextOverflow.ellipsis,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _filterDate == null ? 'Total spent' : 'Spent on this day',
+                          style: Theme.of(context).textTheme.bodySmall,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          '₹${total.toStringAsFixed(2)}',
+                          style: Theme.of(context).textTheme.titleLarge,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 8),
-                  TextButton.icon(
-                    onPressed: _presentDatePicker,
-                    icon: const Icon(Icons.calendar_month),
-                    label: const Text('Choose Date'),
+                  if (_filterDate != null)
+                    TextButton(
+                      onPressed: () => setState(() => _filterDate = null),
+                      child: const Text('Clear Filter'),
+                    ),
+                  IconButton(
+                    onPressed: _selectFilterDate,
+                    icon: Icon(
+                      _filterDate == null
+                          ? Icons.filter_alt_outlined
+                          : Icons.filter_alt,
+                      color: _filterDate == null ? null : Colors.teal,
+                    ),
+                    tooltip: 'Filter by date',
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _submitExpense,
-                  child: const Text('Add expense'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+            ),
+          const SizedBox(height: 8),
 
-      // ── TOTAL + FILTER ROW ───────────────────────────────────
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _filterDate == null ? 'Total spent' : 'Spent on this day',
-                      style: Theme.of(context).textTheme.bodySmall,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      '₹${total.toStringAsFixed(2)}',
-                      style: Theme.of(context).textTheme.titleLarge,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
+          // ── EXPENSE LIST ─────────────────────────────────────────
+          Expanded(
+            child: displayedExpenses.isEmpty
+                ? Center(
+              child: Text(
+                _filterDate == null
+                    ? 'No expenses yet. Add your first one above.'
+                    : 'No expenses found for this date.',
               ),
-              const SizedBox(width: 8),
-              if (_filterDate != null)
-                TextButton(
-                  onPressed: () => setState(() => _filterDate = null),
-                  child: const Text('Clear Filter'),
-                ),
-              IconButton(
-                onPressed: _selectFilterDate,
-                icon: Icon(
-                  _filterDate == null
-                      ? Icons.filter_alt_outlined
-                      : Icons.filter_alt,
-                  color: _filterDate == null ? null : Colors.teal,
-                ),
-                tooltip: 'Filter by date',
-              ),
-            ],
-          ),
-        ),
-      const SizedBox(height: 8),
-
-      // ── EXPENSE LIST ─────────────────────────────────────────
-      Expanded(
-        child: displayedExpenses.isEmpty
-            ? Center(
-          child: Text(
-            _filterDate == null
-                ? 'No expenses yet. Add your first one above.'
-                : 'No expenses found for this date.',
-          ),
-        )
-            : ListView.builder(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          itemCount: displayedExpenses.length,
-          itemBuilder: (BuildContext context, int index) {
-            final Expense expense = displayedExpenses[index];
-            return Dismissible(
-              key: ValueKey<Expense>(expense),
-              direction: DismissDirection.endToStart,
-              onDismissed: (_) {
-                final int originalIndex =
-                widget.expenses.indexOf(expense);
-                widget.onDeleteExpense(originalIndex);
+            )
+                : ListView.builder(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              itemCount: displayedExpenses.length,
+              itemBuilder: (BuildContext context, int index) {
+                final Expense expense = displayedExpenses[index];
+                return Dismissible(
+                  key: ValueKey<Expense>(expense),
+                  direction: DismissDirection.endToStart,
+                  onDismissed: (_) {
+                    final int originalIndex =
+                    widget.expenses.indexOf(expense);
+                    widget.onDeleteExpense(originalIndex);
+                  },
+                  background: Container(
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.only(right: 20),
+                    color: Colors.red,
+                    child: const Icon(Icons.delete, color: Colors.white),
+                  ),
+                  child: ExpenseCard(expense: expense),
+                );
               },
-              background: Container(
-                alignment: Alignment.centerRight,
-                padding: const EdgeInsets.only(right: 20),
-                color: Colors.red,
-                child: const Icon(Icons.delete, color: Colors.white),
-              ),
-              child: ExpenseCard(expense: expense),
-            );
-          },
-        ),
+            ),
+          ),
+        ],
       ),
     ],
   );
