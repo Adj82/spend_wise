@@ -1,12 +1,14 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spend_wise/models/expense.dart';
 import 'package:spend_wise/models/todo.dart';
+import 'package:spend_wise/screens/dashboard_screen.dart';
 import 'package:spend_wise/screens/expense_screen.dart';
 import 'package:spend_wise/screens/todo_screen.dart';
-import 'package:spend_wise/screens/dashboard_screen.dart';
-import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:spend_wise/widgets/logo_backdrop.dart';
 
 void main() {
   runApp(const SpendWiseApp());
@@ -49,16 +51,16 @@ class SpendWiseHome extends StatefulWidget {
   State<SpendWiseHome> createState() => _SpendWiseHomeState();
 }
 
-
 class _SpendWiseHomeState extends State<SpendWiseHome> {
   static const String _expensesKey = 'spendwise_expenses';
   static const String _todosKey = 'spendwise_todos';
   int _selectedTab = 0;
+  bool _isLoading = true;
 
   final List<Expense> _expenses = <Expense>[];
   final List<Todo> _todos = <Todo>[];
 
-// ── ACTION METHODS ───────────
+  // ── ACTION METHODS ───────────
 
   @override
   void initState() {
@@ -74,34 +76,48 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
     final List<String> savedTodos =
         prefs.getStringList(_todosKey) ?? <String>[];
 
-    final List<Expense> parsedExpenses = savedExpenses.map((String item) {
-      final dynamic decoded = jsonDecode(item);
-      return Expense.fromJson(
-        decoded is Map<String, dynamic> ? decoded : <String, dynamic>{},
-      );
-    }).toList();
-
-    final List<Todo> parsedTodos = savedTodos.map((String item) {
-      final dynamic decoded = jsonDecode(item);
-      return Todo.fromJson(
-        decoded is Map<String, dynamic> ? decoded : <String, dynamic>{},
-      );
-    }).toList();
-
     if (!mounted) return;
 
     setState(() {
       _expenses
         ..clear()
-        ..addAll(parsedExpenses)
-        ..sort((Expense a, Expense b) => b.date.compareTo(a.date));
+        ..addAll(_decodeAll(savedExpenses, Expense.fromJson));
       _todos
         ..clear()
-        ..addAll(parsedTodos)
-        ..sort((Todo a, Todo b) {
-          if (a.isDone != b.isDone) return a.isDone ? 1 : -1;
-          return b.createdAt.compareTo(a.createdAt);
-        });
+        ..addAll(_decodeAll(savedTodos, Todo.fromJson));
+      _sortExpenses();
+      _sortTodos();
+      _isLoading = false;
+    });
+  }
+
+  /// Turns saved text back into objects. One damaged entry is skipped, so it
+  /// can never stop the rest from loading.
+  List<T> _decodeAll<T>(
+    List<String> saved,
+    T Function(Map<String, dynamic> json) fromJson,
+  ) {
+    final List<T> items = <T>[];
+    for (final String text in saved) {
+      try {
+        items.add(fromJson(jsonDecode(text) as Map<String, dynamic>));
+      } catch (error) {
+        debugPrint('Skipped a saved entry that could not be read: $error');
+      }
+    }
+    return items;
+  }
+
+  /// Newest expense first.
+  void _sortExpenses() {
+    _expenses.sort((Expense a, Expense b) => b.date.compareTo(a.date));
+  }
+
+  /// Open tasks first, then finished ones. Newest first in both groups.
+  void _sortTodos() {
+    _todos.sort((Todo a, Todo b) {
+      if (a.isDone != b.isDone) return a.isDone ? 1 : -1;
+      return b.createdAt.compareTo(a.createdAt);
     });
   }
 
@@ -120,14 +136,10 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
     await prefs.setStringList(_todosKey, todoJson);
   }
 
-
   void _openDashboard() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => DashboardScreen(
-          expenses: _expenses,
-          todos: _todos,
-        ),
+        builder: (_) => DashboardScreen(expenses: _expenses, todos: _todos),
       ),
     );
   }
@@ -135,7 +147,7 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
   void _addExpense(Expense expense) {
     setState(() {
       _expenses.add(expense);
-      _expenses.sort((Expense a, Expense b) => b.date.compareTo(a.date));
+      _sortExpenses();
     });
     _saveData();
   }
@@ -150,6 +162,7 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
   void _addTodo(String title) {
     setState(() {
       _todos.add(Todo(title: title, createdAt: DateTime.now()));
+      _sortTodos();
     });
     _saveData();
   }
@@ -164,19 +177,16 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
   void _toggleTodo(int index) {
     setState(() {
       _todos[index].isDone = !_todos[index].isDone;
-      _todos.sort((Todo a, Todo b) {
-        if (a.isDone != b.isDone) return a.isDone ? 1 : -1;
-        return b.createdAt.compareTo(a.createdAt);
-      });
+      _sortTodos();
     });
     _saveData();
   }
 
-// ── BUILD ────────────────────────────────────────────────────────
+  // ── BUILD ────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
-    final List<String> titles = <String>['Expenses', 'Todo List'];
+    final List<String> titles = <String>['Expenses', 'To-do list'];
 
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
@@ -191,34 +201,22 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
             ),
           ],
         ),
-        body: Stack(
-          children: [
-            Center(
-              child: Opacity(
-                opacity: 0.05,
-                child: Image.asset(
-                  'assets/logo.png',
-                  width: 300,
-                  height: 300,
-                  fit: BoxFit.contain,
+        body: LogoBackdrop(
+          child: _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : _selectedTab == 0
+              ? ExpenseScreen(
+                  expenses: _expenses,
+                  onAddExpense: _addExpense,
+                  onDeleteExpense: _deleteExpense,
+                )
+              : TodoScreen(
+                  todos: _todos,
+                  onAddTodo: _addTodo,
+                  onToggleTodo: _toggleTodo,
+                  onDeleteTodo: _deleteTodo,
                 ),
-              ),
-            ),
-            _selectedTab == 0
-                ? ExpenseScreen(
-                    expenses: _expenses,
-                    onAddExpense: _addExpense,
-                    onDeleteExpense: _deleteExpense,
-                  )
-                : TodoScreen(
-                    todos: _todos,
-                    onAddTodo: _addTodo,
-                    onToggleTodo: _toggleTodo,
-                    onDeleteTodo: _deleteTodo,
-                  ),
-          ],
         ),
-
 
         bottomNavigationBar: BottomNavigationBar(
           currentIndex: _selectedTab,
@@ -228,7 +226,6 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
             });
           },
 
-
           items: const <BottomNavigationBarItem>[
             BottomNavigationBarItem(
               icon: Icon(Icons.account_balance_wallet_outlined),
@@ -236,7 +233,7 @@ class _SpendWiseHomeState extends State<SpendWiseHome> {
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.checklist_outlined),
-              label: 'Todo',
+              label: 'To-do',
             ),
           ],
         ),

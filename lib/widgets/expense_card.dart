@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:spend_wise/models/expense.dart';
 import 'package:intl/intl.dart';
+import 'package:spend_wise/models/expense.dart';
+import 'package:spend_wise/utils/money.dart';
 
 class ExpenseCard extends StatelessWidget {
   const ExpenseCard({super.key, required this.expense});
@@ -11,9 +12,7 @@ class ExpenseCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: ListTile(
-        leading: CircleAvatar(
-          child: Text(expense.category.label.substring(0, 2)),
-        ),
+        leading: CircleAvatar(child: Icon(expense.category.icon, size: 20)),
         title: Text(
           expense.title,
           maxLines: 1,
@@ -25,7 +24,7 @@ class ExpenseCard extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         trailing: Text(
-          '₹${expense.amount.toStringAsFixed(3)}',
+          formatRupees(expense.amount),
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),

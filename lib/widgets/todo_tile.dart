@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:spend_wise/models/todo.dart';
 import 'package:intl/intl.dart';
+import 'package:spend_wise/models/todo.dart';
 
 class TodoTile extends StatelessWidget {
   const TodoTile({super.key, required this.todo, required this.onChanged});

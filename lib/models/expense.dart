@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 enum ExpenseCategory { food, transport, fun }
 
 class Expense {
@@ -25,7 +27,7 @@ class Expense {
   factory Expense.fromJson(Map<String, dynamic> json) {
     final String categoryName = (json['category'] ?? 'food').toString();
     final ExpenseCategory category = ExpenseCategory.values.firstWhere(
-          (ExpenseCategory item) => item.name == categoryName,
+      (ExpenseCategory item) => item.name == categoryName,
       orElse: () => ExpenseCategory.food,
     );
 
@@ -35,8 +37,9 @@ class Expense {
         : double.tryParse(amountValue.toString()) ?? 0;
 
     final String? dateString = json['date'] as String?;
-    final DateTime date =
-    dateString != null ? DateTime.parse(dateString) : DateTime.now();
+    final DateTime date = dateString != null
+        ? DateTime.parse(dateString)
+        : DateTime.now();
 
     return Expense(
       title: (json['title'] ?? '').toString(),
@@ -47,7 +50,7 @@ class Expense {
   }
 }
 
-extension ExpenseCategoryLabel on ExpenseCategory {
+extension ExpenseCategoryDetails on ExpenseCategory {
   String get label {
     switch (this) {
       case ExpenseCategory.food:
@@ -56,6 +59,17 @@ extension ExpenseCategoryLabel on ExpenseCategory {
         return 'Transport';
       case ExpenseCategory.fun:
         return 'Fun';
+    }
+  }
+
+  IconData get icon {
+    switch (this) {
+      case ExpenseCategory.food:
+        return Icons.restaurant_outlined;
+      case ExpenseCategory.transport:
+        return Icons.directions_bus_outlined;
+      case ExpenseCategory.fun:
+        return Icons.celebration_outlined;
     }
   }
 }
